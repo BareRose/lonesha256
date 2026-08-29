@@ -85,8 +85,9 @@ struct pair pairs[] = {
 
 //main function
 int main () {
+    int i;
     //runs through all the hard-coded pairs, then returns
-    for (int i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++) {
+    for (i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++) {
         unsigned char out[32];
         if (lonesha256(out, pairs[i].in, strlen(pairs[i].in)))
             printf("TEST %d: ERROR\n", i);
@@ -95,6 +96,12 @@ int main () {
         else
             printf("TEST %d: PASSED\n", i);
     }
+    //test NULL buffer
+    unsigned char out[32];
+    if (lonesha256(out, NULL, 0))
+        printf("TEST %d: PASSED\n", i);
+    else
+        printf("TEST %d: FAILED\n", i);
     //return
     return 0;
 }

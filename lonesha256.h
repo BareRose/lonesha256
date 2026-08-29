@@ -19,7 +19,7 @@ lonesha256 supports the following three configurations:
 lonesha256 function:
 (static|extern) int lonesha256 (unsigned char out[32], const unsigned char* in, size_t len)
     writes the sha256 hash of the first "len" bytes in buffer "in" to buffer "out"
-    returns 0 on success, may return non-zero in future versions to indicate error
+    returns 0 on success, non-0 to indicate error
 */
 
 //header section
@@ -37,8 +37,16 @@ lonesha256 function:
 //includes
 #include <stddef.h> //size_t
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 //lonesha256 declaration
 LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif //LONESHA256_H
 
@@ -51,22 +59,26 @@ LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
 #define R(x, n) (((x)&0xFFFFFFFFUL)>>(n))
 #define Gamma0(x) (S(x, 7) ^ S(x, 18) ^ R(x, 3))
 #define Gamma1(x) (S(x, 17) ^ S(x, 19) ^ R(x, 10))
-#define RND(a,b,c,d,e,f,g,h,i) \
+#define RND(a,b,c,d,e,f,g,h,i) do { \
     t0 = h + (S(e, 6) ^ S(e, 11) ^ S(e, 25)) + (g ^ (e & (f ^ g))) + K[i] + W[i]; \
     t1 = (S(a, 2) ^ S(a, 13) ^ S(a, 22)) + (((a | b) & c) | (a & b)); \
     d += t0; \
-    h  = t0 + t1;
-#define STORE32H(x, y) \
+    h  = t0 + t1; \
+} while ( 0 )
+#define STORE32H(x, y) do { \
     (y)[0] = (unsigned char)(((x)>>24)&255); (y)[1] = (unsigned char)(((x)>>16)&255); \
-    (y)[2] = (unsigned char)(((x)>>8)&255); (y)[3] = (unsigned char)((x)&255);
-#define LOAD32H(x, y) \
-    x = ((uint32_t)((y)[0]&255)<<24)|((uint32_t)((y)[1]&255)<<16)|((uint32_t)((y)[2]&255)<<8)|((uint32_t)((y)[3]&255));
-#define STORE64H(x, y) \
+    (y)[2] = (unsigned char)(((x)>>8)&255); (y)[3] = (unsigned char)((x)&255); \
+} while ( 0 )
+#define LOAD32H(x, y) do { \
+    x = ((uint32_t)((y)[0]&255)<<24)|((uint32_t)((y)[1]&255)<<16)|((uint32_t)((y)[2]&255)<<8)|((uint32_t)((y)[3]&255)); \
+} while ( 0 )
+#define STORE64H(x, y) do { \
     (y)[0] = (unsigned char)(((x)>>56)&255); (y)[1] = (unsigned char)(((x)>>48)&255); \
     (y)[2] = (unsigned char)(((x)>>40)&255); (y)[3] = (unsigned char)(((x)>>32)&255); \
     (y)[4] = (unsigned char)(((x)>>24)&255); (y)[5] = (unsigned char)(((x)>>16)&255); \
-    (y)[6] = (unsigned char)(((x)>>8)&255); (y)[7] = (unsigned char)((x)&255);
-#define SHA256_COMPRESS(buff) \
+    (y)[6] = (unsigned char)(((x)>>8)&255); (y)[7] = (unsigned char)((x)&255); \
+} while ( 0 )
+#define SHA256_COMPRESS(buff) do { \
     for (int i = 0; i < 8; i++) S[i] = sha256_state[i]; \
     for (int i = 0; i < 16; i++) LOAD32H(W[i], buff + (4*i)); \
     for (int i = 16; i < 64; i++) W[i] = Gamma1(W[i-2]) + W[i-7] + Gamma0(W[i-15]) + W[i-16]; \
@@ -75,7 +87,8 @@ LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
         t = S[7]; S[7] = S[6]; S[6] = S[5]; S[5] = S[4]; \
         S[4] = S[3]; S[3] = S[2]; S[2] = S[1]; S[1] = S[0]; S[0] = t; \
     } \
-    for (int i = 0; i < 8; i++) sha256_state[i] = sha256_state[i] + S[i];
+    for (int i = 0; i < 8; i++) sha256_state[i] = sha256_state[i] + S[i]; \
+} while ( 0 )
 
 //includes
 #include <stdint.h> //uint32_t, uint64_t
@@ -84,7 +97,7 @@ LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
 //lonesha256 function
 LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_t len) {
     //writes the sha256 hash of the first "len" bytes in buffer "in" to buffer "out"
-    //returns 0 on success, may return non-zero in future versions to indicate error
+    //returns 0 on success, non-0 to indicate error
     const uint32_t K[64] = {
         0x428a2f98UL, 0x71374491UL, 0xb5c0fbcfUL, 0xe9b5dba5UL,
         0x3956c25bUL, 0x59f111f1UL, 0x923f82a4UL, 0xab1c5ed5UL,
@@ -109,6 +122,11 @@ LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_
         0x510E527FUL, 0x9B05688CUL, 0x1F83D9ABUL, 0x5BE0CD19UL
     }, S[8], W[64], t0, t1, t;
     unsigned char sha256_buf[64];
+
+    if ( in == NULL ) {
+        return 1;
+    }
+
     //process input in 64 byte chunks
     while (len >= 64) {
        SHA256_COMPRESS(in);
@@ -139,5 +157,16 @@ LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_
     //return
     return 0;
 }
+
+//undef macros
+#undef S
+#undef R
+#undef Gamma0
+#undef Gamma1
+#undef RND
+#undef STORE32H
+#undef LOAD32H
+#undef STORE64H
+#undef SHA256_COMPRESS
 
 #endif //LONESHA256_IMPLEMENTATION
