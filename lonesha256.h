@@ -17,7 +17,7 @@ lonesha256 supports the following three configurations:
     Defines the lonesha256() function as static, useful if lonesha256 is only used in a single compilation unit.
 
 lonesha256 function:
-(static|extern) int lonesha256 (unsigned char out[32], const unsigned char* in, size_t len)
+(static|extern) int lonesha256 (unsigned char out[32], const void* in, size_t len)
     writes the sha256 hash of the first "len" bytes in buffer "in" to buffer "out"
     returns 0 on success, non-0 to indicate error
 */
@@ -42,7 +42,7 @@ extern "C" {
 #endif
 
 //lonesha256 declaration
-LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
+LSHA256DEF int lonesha256(unsigned char[32], const void*, size_t);
 
 #ifdef __cplusplus
 }
@@ -95,7 +95,7 @@ LSHA256DEF int lonesha256(unsigned char[32], const unsigned char*, size_t);
 #include <string.h> //memcpy
 
 //lonesha256 function
-LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_t len) {
+LSHA256DEF int lonesha256 (unsigned char out[32], const void* in, size_t len) {
     //writes the sha256 hash of the first "len" bytes in buffer "in" to buffer "out"
     //returns 0 on success, non-0 to indicate error
     const uint32_t K[64] = {
@@ -122,6 +122,7 @@ LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_
         0x510E527FUL, 0x9B05688CUL, 0x1F83D9ABUL, 0x5BE0CD19UL
     }, S[8], W[64], t0, t1, t;
     unsigned char sha256_buf[64];
+    const unsigned char* src = (const unsigned char*)in;
 
     if ( in == NULL ) {
         return 1;
@@ -129,13 +130,13 @@ LSHA256DEF int lonesha256 (unsigned char out[32], const unsigned char* in, size_
 
     //process input in 64 byte chunks
     while (len >= 64) {
-       SHA256_COMPRESS(in);
+       SHA256_COMPRESS(src);
        sha256_length += 64 * 8;
-       in += 64;
+       src += 64;
        len -= 64;
     }
     //copy remaining bytes into sha256_buf
-    memcpy(sha256_buf, in, len);
+    memcpy(sha256_buf, src, len);
     //finish up (len now number of bytes in sha256_buf)
     sha256_length += len * 8;
     sha256_buf[len++] = 0x80;
