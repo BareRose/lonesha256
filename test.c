@@ -19,12 +19,12 @@ If you find an error in this test or a test pair which lonesha256 fails, please 
 
 /* structs */
 struct pair {
-    unsigned char* in; /* input string */
+    const char* in; /* input string */
     unsigned char out[32]; /* expected output */
 };
 
 /* known input/output pairs */
-struct pair pairs[] = {
+static const struct pair pairs[] = {
     /* 0: empty string */
     {
         "",
@@ -84,11 +84,11 @@ struct pair pairs[] = {
 };
 
 /* main function */
-int main () {
+int main ( void ) {
     unsigned char out[32];
     int i;
     /* runs through all the hard-coded pairs, then returns */
-    for (i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++) {
+    for (i = 0; i < (int)(sizeof(pairs)/sizeof(pairs[0])); i++) {
         if (lonesha256(out, pairs[i].in, strlen(pairs[i].in)))
             printf("TEST %d: ERROR\n", i);
         else if (memcmp(out, pairs[i].out, sizeof(out)))
