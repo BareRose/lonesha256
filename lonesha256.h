@@ -55,8 +55,8 @@ LSHA256DEF int lonesha256(unsigned char[32], const void*, size_t);
 #undef LONESHA256_IMPLEMENTATION
 
 //macros
-#define S(x, n) (((((uint32_t)(x)&0xFFFFFFFFUL)>>(uint32_t)((n)&31))|((uint32_t)(x)<<(uint32_t)((32-((n)&31))&31)))&0xFFFFFFFFUL)
-#define R(x, n) (((x)&0xFFFFFFFFUL)>>(n))
+#define S(x, n) (((((uint32_t)(x)&0xFFFFFFFFU)>>(uint32_t)((n)&31))|((uint32_t)(x)<<(uint32_t)((32-((n)&31))&31)))&0xFFFFFFFFU)
+#define R(x, n) (((x)&0xFFFFFFFFU)>>(n))
 #define Gamma0(x) (S(x, 7) ^ S(x, 18) ^ R(x, 3))
 #define Gamma1(x) (S(x, 17) ^ S(x, 19) ^ R(x, 10))
 #define RND(a,b,c,d,e,f,g,h,i) do { \
