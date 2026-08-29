@@ -14,6 +14,7 @@ If you find an error in this test or a test pair which lonesha256 fails, please 
 
 /* includes */
 #define LONESHA256_STATIC
+#define LONESHA256_STDIO
 #include "lonesha256.h"
 #include <stdio.h>
 
@@ -85,8 +86,12 @@ static const struct pair pairs[] = {
 
 /* main function */
 int main ( void ) {
+    lonesha256_ctx ctx;
     unsigned char out[32];
-    int i;
+    FILE* fp;
+    const char* test_file = "test_temp.bin";
+    int i, t;
+
     /* runs through all the hard-coded pairs, then returns */
     for (i = 0; i < (int)(sizeof(pairs)/sizeof(pairs[0])); i++) {
         if (lonesha256(out, pairs[i].in, strlen(pairs[i].in)))
@@ -97,10 +102,76 @@ int main ( void ) {
             printf("TEST %d: PASSED\n", i);
     }
     /* test NULL buffer */
+    t = i;
     if (lonesha256(out, NULL, 0))
-        printf("TEST %d: PASSED\n", i);
+        printf("TEST %d: PASSED\n", t++);
     else
-        printf("TEST %d: FAILED\n", i);
+        printf("TEST %d: FAILED\n", t++);
+
+    /* test streaming byte-by-byte for each pair */
+    for (i = 0; i < (int)(sizeof(pairs)/sizeof(pairs[0])); i++) {
+        size_t len = strlen(pairs[i].in);
+        size_t j;
+        lonesha256_init(&ctx);
+        for (j = 0; j < len; j++) {
+            lonesha256_update(&ctx, pairs[i].in + j, 1);
+        }
+        lonesha256_final(&ctx, out);
+        if (memcmp(out, pairs[i].out, sizeof(out)))
+            printf("STREAM %d: FAILED\n", i);
+        else
+            printf("STREAM %d: PASSED\n", i);
+    }
+
+    /* test file and stream functions */
+    fp = fopen(test_file, "wb");
+    if (fp != NULL) {
+        size_t len = strlen(pairs[4].in);
+        if (fwrite(pairs[4].in, 1, len, fp) == len) {
+            fclose(fp);
+
+            if (lonesha256_file(out, test_file))
+                printf("FILE: ERROR\n");
+            else if (memcmp(out, pairs[4].out, sizeof(out)))
+                printf("FILE: FAILED\n");
+            else
+                printf("FILE: PASSED\n");
+
+            fp = fopen(test_file, "rb");
+            if (fp != NULL) {
+                if (lonesha256_fh(out, fp))
+                    printf("FH: ERROR\n");
+                else if (memcmp(out, pairs[4].out, sizeof(out)))
+                    printf("FH: FAILED\n");
+                else
+                    printf("FH: PASSED\n");
+                fclose(fp);
+            }
+        } else {
+            fclose(fp);
+        }
+        remove(test_file);
+    }
+
+    /* test error conditions */
+    ctx.length = ((uint64_t)1 << 61);
+    if (lonesha256(out, NULL, 0) == 1 &&
+        lonesha256_init(NULL) == 1 &&
+        lonesha256_update(NULL, "a", 1) == 1 &&
+        lonesha256_update(&ctx, NULL, 0) == 1 &&
+        lonesha256_update(&ctx, NULL, 1) == 1 &&
+        lonesha256_final(NULL, out) == 1 &&
+        lonesha256_final(&ctx, NULL) == 1 &&
+        lonesha256_final(&ctx, out) == 1 &&
+        lonesha256_fh(out, NULL) == 1 &&
+        lonesha256_fh(NULL, stdout) == 1 &&
+        lonesha256_file(out, NULL) == 1 &&
+        lonesha256_file(NULL, "a") == 1 &&
+        lonesha256_file(out, "non_existent_file_xyz.tmp") == 2)
+        printf("ERRORS: PASSED\n");
+    else
+        printf("ERRORS: FAILED\n");
+
     /* return */
     return 0;
 }

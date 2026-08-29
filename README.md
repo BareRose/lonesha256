@@ -5,11 +5,13 @@ source code in the form of comments. It is highly recommended that you read said
 
 ## Features
 
-The lonesha256 library provides portable sha256 hashing in a single function, its features include:
+The lonesha256 library provides portable sha256 hashing in C. Its features include:
 
 - No hard dependencies besides the standard library, making it fully portable
 - Avoids endianness issues by relying entirely on endian-agnostic operations
-- Simple hashing in a single function without any convoluted initialization
+- Simple one-shot buffer hashing in a single function without initialization
+- Incremental streaming API (`lonesha256_init`, `lonesha256_update`, `lonesha256_final`) for hashing data without holding it all in memory
+- Optional `<stdio.h>` file and stream hashing (`lonesha256_file`, `lonesha256_fh`) enabled via `#define LONESHA256_STDIO`
 
 ## Attribution
 
